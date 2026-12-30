@@ -1,0 +1,11 @@
+title: Incoming Invoice AI
+# Project site under the account: every generated URL and every rewritten link carries this prefix.
+baseurl: "/FXN_IncomingInvoice-docs"
+url: "https://mfr-fx.github.io"
+description: AI extraction of incoming invoices for Microsoft Dynamics 365 Business Central
+theme: jekyll-theme-minimal
+markdown: kramdown
+# Not part of the site: repository notes, open points and the AppSource listing drafts.
+exclude:
+  - README.md
+  - listing

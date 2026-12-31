@@ -49,7 +49,7 @@ Strukturierte E-Rechnungen (XRechnung, ZUGFeRD, Factur-X), die die App erkennt, 
 
 In der englischen Oberfläche heißen die Sätze der App „FXI Incoming Invoice AI - User“ und „FXI Incoming Invoice AI - Admin“.
 
-Die Aufgabenwarteschlangenposten laufen unter dem Benutzer, der sie anlegt. Ein eigener technischer Benutzer bekommt den Benutzersatz der App und zusätzlich FXI Core Integration. Zum Erzeugen von Einkaufsrechnungen brauchen Benutzer außerdem die üblichen Business-Central-Rechte für Einkaufsbelege und Eingehende Belege. Diese vergibt die App nicht.
+Die Aufgabenwarteschlangenposten laufen unter dem Benutzer, der sie anlegt. **Aufgabenwarteschlangenposten erstellen** erfordert den Administratorsatz der App. Soll ein eigener technischer Benutzer die Posten ausführen, legt er sie selbst an und braucht dafür diesen Satz. Zum Erzeugen von Einkaufsrechnungen brauchen Benutzer außerdem die üblichen Business-Central-Rechte für Einkaufsbelege und Eingehende Belege. Diese vergibt die App nicht.
 
 ### Ausgehende Aufrufe erlauben
 
@@ -143,7 +143,7 @@ Die Werte in doppelten geschweiften Klammern sind Platzhalter, die FXI Core beim
 
 **Prüfen Sie nach jeder Änderung am Endpunkt selbst, ob Endpunkt-URL und Token-URL stimmen.** Änderungen auf der Endpunktseite gelten als bestätigt, die Zugangsdaten gehen ab dann an das neue Ziel. Wechseln Sie die Authentifizierungsart, löscht FXI Core das Client-Secret. Die Aktion **Ziel bestätigen** brauchen Sie nur, wenn FXI Core das Senden verweigert, weil das Ziel außerhalb dieser Seite geändert wurde, zum Beispiel durch ein Konfigurationspaket.
 
-Testen Sie die Verbindung über die Einrichtungsseite der App (4.3).
+Testen Sie die Verbindung mit der Aktion oben auf der Einrichtungsseite der App (4.3), nicht mit der gleichnamigen Aktion im Bereich Endpunkte.
 
 <a id="einrichtungsfelder"></a>
 ### 4.2 Felder der Einrichtungsseite
@@ -158,7 +158,7 @@ Testen Sie die Verbindung über die Einrichtungsseite der App (4.3).
 | **Zeitlimit für Ergebnis (Stunden)** | Nach so vielen Stunden ohne Ergebnis wechselt der Beleg auf Fehler. Azure bewahrt Ergebnisse 24 Stunden nach Abschluss auf, ein höherer Wert hilft nicht | 24 |
 | **E-Rechnungen überspringen** | Erkannte strukturierte E-Rechnungen werden nicht an den KI-Dienst gesendet (5.7) | an |
 | **Vorgabe-Sachkontonr.** | Konto für Zeilen, für die weder die Text-Konto-Zuordnung noch die Kreditorenhistorie ein Konto liefert. Es muss ein nicht gesperrtes Buchungskonto mit Direktbuchung sein | leer |
-| **Konfidenzschwellenwert** | Schwelle in Prozent für die automatische Erzeugung. 0 wirkt wie 80 | 80 |
+| **Konfidenzschwellenwert** | Schwelle in Prozent für die automatische Erzeugung, gilt für das Ergebnis und für jede Zeile. 0 wirkt wie 80 | 80 |
 | **Betragstoleranz** | Erlaubte Abweichung bei den Betragsprüfungen in Belegwährung, gedacht für Rundungsdifferenzen. 0 wirkt wie 0,05. Bei Werten über 1 warnt die Seite | 0,05 |
 | **Rechnung automatisch erstellen** | Einkaufsrechnungen automatisch erzeugen (5.5) | aus |
 | **Historientiefe** | Anzahl der letzten gebuchten Einkaufsrechnungszeilen des Kreditors, aus denen das Sachkonto bestimmt wird | 20 |
@@ -179,6 +179,7 @@ Wählen Sie den Endpunktcode und dann die Aktion **Verbindung testen**. Der Test
 | Status 400 oder 404 | Endpunkt-URL oder API-Version prüfen |
 | Status 408, 429 oder ab 500 | Problem beim Dienst, später erneut testen |
 | Anderer Status | Adresse erreichbar, Zugangsdaten aber nicht bestätigt |
+| „Das OAuth-Token konnte nicht angefordert werden“ | Client-Secret, Client-ID, Token-URL, Token-Anforderungstext und Erlaubnis für ausgehende Aufrufe prüfen |
 
 <a id="job-queue"></a>
 ### 4.4 Aufgabenwarteschlangenposten anlegen
@@ -224,7 +225,7 @@ Sobald ein Ergebnis vorliegt, öffnen Sie es mit **Extraktion anzeigen**. Die Se
 
 Die Werte sind so, wie der Dienst sie gelesen hat, und können falsch sein. Vergleichen Sie vor allem Kreditor, Rechnungsnummer, Datum und Beträge mit der Rechnung. Von Hand ändern lässt sich auf dieser Seite nur die **zugeordnete Kreditorennummer**.
 
-**Warnung zum Belegdatum:** Liegt das Belegdatum mehr als einen Monat nach oder mehr als ein Jahr vor dem Arbeitsdatum, zeigt die Seite den Hinweis „Belegdatum prüfen: Es liegt weit vom Arbeitsdatum entfernt und wurde möglicherweise falsch gelesen.“ Der Hinweis sperrt nichts.
+**Warnung zum Belegdatum:** Liegt das Belegdatum mehr als einen Monat nach oder mehr als ein Jahr vor dem Arbeitsdatum, zeigt die Seite den Hinweis „Belegdatum prüfen: Es liegt weit vom Arbeitsdatum entfernt und wurde möglicherweise falsch gelesen.“ Die manuelle Erzeugung bleibt möglich; automatisch wird für solche Belege keine Rechnung erstellt.
 
 Ein neuer Lauf überschreibt das Ergebnis; je Beleg gibt es ein Ergebnis.
 
@@ -261,9 +262,9 @@ Hat der Dienst Rechnungsnummer oder Währung falsch oder gar nicht gelesen, lege
 
 ### 5.5 Automatische Erzeugung
 
-Ist **Rechnung automatisch erstellen** an, erzeugt die Aufgabenwarteschlange Rechnungen für Belege mit Antwort, deren Konfidenz mindestens dem Schwellenwert entspricht. Es gelten dieselben Prüfungen; andere Belege stehen unter **Zu prüfen**. Gebucht wird nichts. Beginnen Sie mit der manuellen Erzeugung und schalten Sie die Automatik erst ein, wenn die Ergebnisse für Ihre Kreditoren verlässlich sind.
+Ist **Rechnung automatisch erstellen** an, erzeugt die Aufgabenwarteschlange Rechnungen für Belege mit Antwort, deren Konfidenz insgesamt und in jeder Zeile mindestens dem Schwellenwert entspricht. Es gelten dieselben Prüfungen; andere Belege stehen unter **Zu prüfen**. Gebucht wird nichts. Beginnen Sie mit der manuellen Erzeugung und schalten Sie die Automatik erst ein, wenn die Ergebnisse für Ihre Kreditoren verlässlich sind.
 
-Löschen Sie eine erzeugte, ungebuchte Rechnung, geht der Beleg zurück auf **Antwort erhalten** mit dem Grund „Einkaufsrechnung gelöscht“. Der Job legt sie nicht erneut an; manuell ist das möglich. Belege, die wegen anderer Gründe angehalten wurden, können Sie nach der Korrektur mit **Für automatische Erstellung freigeben** wieder dem Job überlassen. Das gilt nicht für gelöschte Rechnungen und zu niedrige Konfidenz.
+Löschen Sie eine erzeugte, ungebuchte Rechnung, geht der Beleg zurück auf **Antwort erhalten** mit dem Grund „Einkaufsrechnung gelöscht“. Der Job legt sie nicht erneut an; manuell ist das möglich. Belege, die die Betrags- oder MwSt.-Prüfung angehalten hat, geben Sie nach der Korrektur in der Liste **Eingangsrechnungsextraktionen** mit **Für automatische Erstellung freigeben** wieder frei. Belege mit anderen Gründen, etwa fehlendem Kreditor, versucht der Job nach der Korrektur von selbst erneut. Ausgenommen sind gelöschte Rechnungen, zu niedrige Konfidenz und unplausibles Belegdatum.
 
 ### 5.6 Neu analysieren oder zurücksetzen
 
@@ -310,7 +311,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 
 | Meldung | Maßnahme |
 |---|---|
-| Einrichtung fehlt oder ist ausgeschaltet, Endpunkt fehlt oder ungeeignet | Einrichtung vervollständigen (4.1, 4.2), Beleg erneut freigeben. Bei abgeschaltetem oder defektem Endpunkt wechseln auch gesendete Belege auf Fehler |
+| Einrichtung fehlt oder ist ausgeschaltet, Endpunkt fehlt oder ungeeignet | Einrichtung vervollständigen (4.1, 4.2), Beleg erneut freigeben. Ist die App ausgeschaltet oder der Endpunkt unbrauchbar, wechseln auch gesendete Belege auf Fehler |
 | Kein Hauptanhang, Hauptanhang ohne Inhalt | Datei als Hauptanhang hinzufügen |
 | Nicht unterstützter Dateityp | Als PDF, PNG, JPG oder TIFF bereitstellen |
 | Structured e-invoice | E-Beleg-Import verwenden (5.7) |
@@ -324,7 +325,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 | Das Ergebnis ist abgelaufen oder unbekannt | Erneut freigeben |
 | Innerhalb von … Stunden wurde kein Ergebnis empfangen | Aufgabenwarteschlange prüfen, erneut freigeben |
 | Analyse fehlgeschlagen, keine Rechnung im Ergebnis | Datei auf Lesbarkeit prüfen, erneut freigeben |
-| Inkonsistenter Zustand | **KI zurücksetzen** (Administrator), neu freigeben |
+| Inkonsistenter Zustand | Beleg erneut freigeben |
 
 ### Erzeugen der Einkaufsrechnung
 
@@ -333,7 +334,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 | Kreditor nicht zugeordnet, Kreditor nicht eindeutig | Stammdaten prüfen oder die zugeordnete Kreditorennummer in der Extraktion eintragen |
 | Kred.-Rechnungsnr. bereits vorhanden | Auf doppelte Erfassung prüfen |
 | Kred.-Rechnungsnr. fehlt | Rechnung aus dem Eingehenden Beleg im Standard anlegen |
-| Betragsprüfung fehlgeschlagen | Beträge vergleichen; gegebenenfalls **Trotz Abweichung erstellen** oder von Hand erfassen |
+| Betragsprüfung fehlgeschlagen | Beträge vergleichen. In der Preisstufe F0 liest der Dienst nur die ersten zwei Seiten, bei längeren Rechnungen fehlen dann Zeilen oder Summen; gegebenenfalls **Trotz Abweichung erstellen** oder von Hand erfassen |
 | MwSt.-Prüfung fehlgeschlagen | Zeilen, Sachkonto und MwSt.-Buchungsgruppen prüfen |
 | MwSt. nicht gelesen | Umsatzsteuer prüfen und manuell erzeugen |
 | Freigabe gilt nicht mehr | Werte haben sich geändert: erneut prüfen und freigeben |
@@ -342,7 +343,8 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 | Konfidenz unter Schwellenwert | Prüfen und manuell erzeugen |
 | Einkaufsrechnung gelöscht | Bei Bedarf manuell erzeugen |
 | Nicht bereit für die Erstellung | Status des Belegs prüfen |
-| Belegerstellung fehlgeschlagen | Manuell erzeugen; Business Central nennt dabei die Ursache (zum Beispiel fehlender Wechselkurs) |
+| Belegdatum unplausibel | Datum mit der Rechnung vergleichen und manuell erzeugen |
+| Belegerstellung fehlgeschlagen | Häufige Ursachen: fehlender Wechselkurs oder fehlende MwSt.-Buchungsmatrix. Die App zeigt die Ursache nicht an; beim Anlegen der Rechnung im Standard erscheint die Meldung |
 
 ### Wenn nichts passiert
 
@@ -357,7 +359,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 - Die App ist für **Eingangsrechnungen** gedacht und erzeugt ausschließlich Einkaufsrechnungen, keine Gutschriften.
 - An den KI-Dienst geht nur der **Hauptanhang**.
 - Dateitypen: PDF, PNG, JPG/JPEG, TIF/TIFF.
-- Dateigröße und Seitenzahl begrenzen der Dienst und Ihre Preisstufe (Abschnitt 2).
+- Dateigröße und Seitenzahl begrenzen der Dienst und Ihre Preisstufe (Abschnitt 2). In der Stufe F0 werden Dateien über 4 MB abgelehnt und nur die ersten zwei Seiten gelesen. Setzen Sie für den Echtbetrieb S0 ein.
 - Bilder müssen zwischen 50 x 50 und 10.000 x 10.000 Pixeln liegen, PDF-Dateien dürfen nicht passwortgeschützt sein.
 - Eine Rechnung je Datei.
 - Unterstützte Sprachen und Länder richten sich nach dem Modell `prebuilt-invoice` von Microsoft.

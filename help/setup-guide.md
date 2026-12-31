@@ -333,7 +333,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 | Kreditor nicht zugeordnet, Kreditor nicht eindeutig | Stammdaten prüfen oder die zugeordnete Kreditorennummer in der Extraktion eintragen |
 | Kred.-Rechnungsnr. bereits vorhanden | Auf doppelte Erfassung prüfen |
 | Kred.-Rechnungsnr. fehlt | Rechnung aus dem Eingehenden Beleg im Standard anlegen |
-| Betragsprüfung fehlgeschlagen | Beträge vergleichen; gegebenenfalls **Trotz Abweichung erstellen** oder von Hand erfassen |
+| Betragsprüfung fehlgeschlagen | Beträge vergleichen. In der Preisstufe F0 liest der Dienst nur die ersten zwei Seiten, bei längeren Rechnungen fehlen dann Zeilen oder Summen; gegebenenfalls **Trotz Abweichung erstellen** oder von Hand erfassen |
 | MwSt.-Prüfung fehlgeschlagen | Zeilen, Sachkonto und MwSt.-Buchungsgruppen prüfen |
 | MwSt. nicht gelesen | Umsatzsteuer prüfen und manuell erzeugen |
 | Freigabe gilt nicht mehr | Werte haben sich geändert: erneut prüfen und freigeben |
@@ -357,7 +357,7 @@ Kurze Störungen (keine Antwort, Status 408, 429 oder ab 500) versucht die App b
 - Die App ist für **Eingangsrechnungen** gedacht und erzeugt ausschließlich Einkaufsrechnungen, keine Gutschriften.
 - An den KI-Dienst geht nur der **Hauptanhang**.
 - Dateitypen: PDF, PNG, JPG/JPEG, TIF/TIFF.
-- Dateigröße und Seitenzahl begrenzen der Dienst und Ihre Preisstufe (Abschnitt 2).
+- Dateigröße und Seitenzahl begrenzen der Dienst und Ihre Preisstufe (Abschnitt 2). In der Stufe F0 werden Dateien über 4 MB abgelehnt und nur die ersten zwei Seiten gelesen. Setzen Sie für den Echtbetrieb S0 ein.
 - Bilder müssen zwischen 50 x 50 und 10.000 x 10.000 Pixeln liegen, PDF-Dateien dürfen nicht passwortgeschützt sein.
 - Eine Rechnung je Datei.
 - Unterstützte Sprachen und Länder richten sich nach dem Modell `prebuilt-invoice` von Microsoft.

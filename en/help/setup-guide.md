@@ -333,7 +333,7 @@ The app retries brief disturbances (no answer, status 408, 429 or 500 and above)
 | Vendor not matched, Vendor ambiguous | Check master data or enter the matched vendor no. in the extraction |
 | Duplicate vendor invoice no. | Check for double entry |
 | Vendor invoice no. missing | Create the invoice from the incoming document with standard functions |
-| Amount check failed | Compare amounts; use **Create Despite Deviation** if justified, or enter manually |
+| Amount check failed | Compare amounts. With pricing tier F0 the service reads only the first two pages, so lines or totals of longer invoices are missing; use **Create Despite Deviation** if justified, or enter manually |
 | VAT check failed | Check lines, G/L account and VAT posting groups |
 | VAT not read | Check VAT and create manually |
 | Approval no longer applies | Values changed: check and approve again |
@@ -357,7 +357,7 @@ The app retries brief disturbances (no answer, status 408, 429 or 500 and above)
 - The app is meant for **incoming invoices** and creates purchase invoices only, no credit memos.
 - Only the **main attachment** is sent to the AI service.
 - File types: PDF, PNG, JPG/JPEG, TIF/TIFF.
-- File size and number of pages are limited by the service and your pricing tier (section 2).
+- File size and number of pages are limited by the service and your pricing tier (section 2). Tier F0 rejects files over 4 MB and reads only the first two pages. Use S0 for production.
 - Images must be between 50 x 50 and 10,000 x 10,000 pixels; PDF files must not be password-protected.
 - One invoice per file.
 - Supported languages and countries depend on Microsoft's `prebuilt-invoice` model.

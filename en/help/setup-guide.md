@@ -49,7 +49,7 @@ Structured e-invoices (XRechnung, ZUGFeRD, Factur-X) that the app recognizes are
 
 In the German user interface the two app sets are shown as "FXNA Inv. AI Benutzer" and "FXNA Inv. AI Administrator".
 
-Job queue entries run under the user who creates them. A dedicated technical user gets the app's User set plus FXI Core Integration. To create purchase invoices, users also need the usual Business Central permissions for purchase documents and incoming documents. The app does not grant these.
+Job queue entries run under the user who creates them. **Create Job Queue Entries** requires the app's Admin set. If a dedicated technical user is to run the entries, that user creates them and needs this set. To create purchase invoices, users also need the usual Business Central permissions for purchase documents and incoming documents. The app does not grant these.
 
 ### Allow outgoing calls
 
@@ -143,7 +143,7 @@ The values in double curly braces are placeholders that FXI Core replaces when i
 
 **After every change to the endpoint, check yourself that the endpoint URL and token URL are correct.** Changes made on the endpoint page count as confirmed, and the credentials are sent to the new target from then on. If you change the authentication type, FXI Core deletes the client secret. You need **Confirm Target** only if FXI Core refuses to send because the target was changed outside this page, for example by a configuration package.
 
-Test the connection from the app's setup page (4.3).
+Test the connection with the action at the top of the app's setup page (4.3), not with the action of the same name in the Endpoints section.
 
 <a id="einrichtungsfelder"></a>
 ### 4.2 Fields of the setup page
@@ -158,7 +158,7 @@ Test the connection from the app's setup page (4.3).
 | **Result Timeout (Hours)** | After this many hours without a result the document changes to Error. Azure keeps results for 24 hours after completion, a higher value does not help | 24 |
 | **Skip structured e-invoices** | Recognized structured e-invoices are not sent to the AI service (5.7) | on |
 | **Default G/L Account No.** | Account for lines where neither text-to-account mapping nor vendor history yields an account. Must be an unblocked posting account that allows direct posting | empty |
-| **Confidence Threshold** | Threshold in percent for automatic creation. 0 acts as 80 | 80 |
+| **Confidence Threshold** | Threshold in percent for automatic creation, applies to the result and to every line. 0 acts as 80 | 80 |
 | **Amount Tolerance** | Permitted deviation in the amount checks, in document currency, meant for rounding differences. 0 acts as 0.05. The page warns for values above 1 | 0.05 |
 | **Auto Create Invoice** | Create purchase invoices automatically (5.5) | off |
 | **History Depth** | Number of the vendor's latest posted purchase invoice lines used to determine the G/L account | 20 |
@@ -179,6 +179,7 @@ Select the endpoint code and choose **Test Connection**. The test sends no invoi
 | Status 400 or 404 | Check endpoint URL or API version |
 | Status 408, 429 or 500 and above | Problem at the service, test again later |
 | Other status | Address reachable, but credentials not confirmed |
+| "Failed to acquire OAuth token" | Check client secret, client ID, token URL, token request body and permission for outgoing calls |
 
 <a id="job-queue"></a>
 ### 4.4 Create the job queue entries
@@ -224,7 +225,7 @@ Once a result is available, open it with **Show Extraction**. The **Incoming Inv
 
 The values are as read by the service and can be wrong. Compare especially vendor, invoice number, date and amounts with the invoice. The only value you can change on this page is the **matched vendor no.**
 
-**Document date warning:** If the document date is more than one month after or more than one year before the work date, the page shows "Check the document date: it is far from the work date and may have been read incorrectly." The hint does not block anything.
+**Document date warning:** If the document date is more than one month after or more than one year before the work date, the page shows "Check the document date: it is far from the work date and may have been read incorrectly." You can still create the invoice manually; it is not created automatically for such documents.
 
 A new run overwrites the result; there is one result per document.
 
@@ -261,9 +262,9 @@ If the service read the invoice number or currency wrongly or not at all, create
 
 ### 5.5 Automatic creation
 
-With **Auto Create Invoice** on, the job queue creates invoices for documents with a response whose confidence is at least the threshold. The same checks apply; other documents appear under **To Review**. Nothing is posted. Start with manual creation and switch on automation only once the results for your vendors are reliable.
+With **Auto Create Invoice** on, the job queue creates invoices for documents with a response whose confidence, overall and on every line, is at least the threshold. The same checks apply; other documents appear under **To Review**. Nothing is posted. Start with manual creation and switch on automation only once the results for your vendors are reliable.
 
-If you delete a created, unposted invoice, the document returns to **Response Received** with the reason "Purchase invoice deleted". The job does not create it again; you can do so manually. Documents stopped for other reasons can be handed back to the job after correction with **Release for Automatic Creation**. This does not apply to deleted invoices and low confidence.
+If you delete a created, unposted invoice, the document returns to **Response Received** with the reason "Purchase invoice deleted". The job does not create it again; you can do so manually. Documents stopped by the amount or VAT check are handed back after correction with **Release for Automatic Creation** in the **Incoming Invoice Extractions** list. The job retries documents with other reasons, such as a missing vendor, by itself. Exceptions are deleted invoices, low confidence and an implausible document date.
 
 ### 5.6 Analyze again or reset
 
@@ -310,7 +311,7 @@ The app retries brief disturbances (no answer, status 408, 429 or 500 and above)
 
 | Message | Action |
 |---|---|
-| Setup missing or switched off, endpoint missing or unsuitable | Complete the setup (4.1, 4.2), release again. With a disabled or broken endpoint, sent documents also change to Error |
+| Setup missing or switched off, endpoint missing or unsuitable | Complete the setup (4.1, 4.2), release again. If the app is switched off or the endpoint unusable, sent documents also change to Error |
 | No main attachment, main attachment has no content | Attach the file as main attachment |
 | Unsupported file type | Provide PDF, PNG, JPG or TIFF |
 | Structured e-invoice | Use the e-document import (5.7) |
@@ -324,7 +325,7 @@ The app retries brief disturbances (no answer, status 408, 429 or 500 and above)
 | Result expired or unknown | Release again |
 | Result not received within … hours | Check the job queue, release again |
 | Analysis failed, no invoice in the result | Check that the file is readable, release again |
-| Inconsistent state | **Reset AI** (administrator), release again |
+| Inconsistent state | Release the document again |
 
 ### Creating the purchase invoice
 
@@ -342,7 +343,8 @@ The app retries brief disturbances (no answer, status 408, 429 or 500 and above)
 | Confidence below threshold | Check and create manually |
 | Purchase invoice deleted | Create manually if needed |
 | Not ready for creation | Check the status of the document |
-| Document creation failed | Create manually; Business Central then shows the cause (for example a missing exchange rate) |
+| Implausible document date | Compare the date with the invoice and create manually |
+| Document creation failed | Common causes: missing exchange rate or missing VAT posting setup. The app does not show the cause; creating the invoice with the standard functions shows the message |
 
 ### If nothing happens
 
